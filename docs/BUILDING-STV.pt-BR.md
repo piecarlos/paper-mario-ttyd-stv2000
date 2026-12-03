@@ -18,14 +18,22 @@ compilar você precisa de três coisas que não estão aqui:
 2. **a sua própria cópia legalmente obtida** de *Paper Mario: The
    Thousand-Year Door* (GameCube, versão US, `G8ME01`) — os dados do
    jogo e a imagem do disco nunca são distribuídos aqui;
-3. **um toolchain Clang de cross-compilação para ARM64 + sysroot**
-   para o S905W. O toolchain exato e o comando `cmake` exato usados
-   no build de 28 de novembro de 2026 na caixa não foram registrados
-   — a pasta de build (`build-stv`) não existe mais. Veja
-   [Peça que falta: o toolchain](#peça-que-falta-o-toolchain) abaixo.
-   O comando do passo 5 é um **ponto de partida, marcado como NÃO
-   TESTADO** — ele nunca foi rodado de ponta a ponta. Não trate como
-   uma receita que funciona.
+3. **um toolchain Clang de cross-compilação para ARM64** para o
+   S905W. O toolchain usado no build de 28 de novembro de 2026 já
+   foi **identificado: Zig 0.14.1, Clang 19.1.7 e LLD 19.1.7**, com o
+   arquivo de toolchain `work/zig-arm64.cmake` (ainda não está neste
+   repo — veja abaixo). Ele usa os wrappers `aarch64-clang.exe` /
+   `aarch64-clang++.exe`, mira `aarch64-linux-gnu.2.29` com
+   `-mcpu=cortex_a53`, e **não define `CMAKE_SYSROOT`** — o Zig
+   fornece os headers e o suporte à glibc 2.29 a partir da própria
+   distribuição. As bibliotecas SDL2/GLESv2 do alvo ficam em
+   `work/link-libs`. O comando `cmake` completo de configuração, por
+   outro lado, é uma **reconstrução, NÃO VERIFICADA**: os valores
+   originais de `STV_SDL_INCLUDE` / `STV_KHR_INCLUDE` não foram
+   recuperados, o backup do Drive não tem `CMakeCache.txt`, e o
+   comando nunca foi rodado de ponta a ponta. Veja o passo 5 e
+   [Toolchain — identificado, configure é reconstrução](#toolchain--identificado-configure-é-reconstrução)
+   abaixo.
 
 Se você só quer *instalar* um `ttyd-us` já compilado numa caixa igual,
 não precisa deste guia — siga o [README](../README.pt-BR.md).
@@ -56,7 +64,11 @@ STV é igual: precisa do seu próprio disco, e ele lê os dados extraídos
 
 Requisitos de build do upstream (do `docs/BUILDING.md`): Clang (os
 RELs usam pragmas de seção que só o Clang entende), CMake 3.25+,
-Ninja, Python 3 e as ferramentas do LLVM.
+Ninja, Python 3 e as ferramentas do LLVM. O build STV usou **Zig
+0.14.1, Clang 19.1.7 e LLD 19.1.7** (versões de Clang e LLD
+confirmadas em três binários ARM64 preservados), com o arquivo de
+toolchain `work/zig-arm64.cmake` — veja
+[Toolchain](#toolchain--identificado-configure-é-reconstrução).
 
 ## O que a adaptação STV muda
 
@@ -137,22 +149,49 @@ Cut localiza os dados do disco), e guarde uma cópia para a caixa: a
 instalação final precisa delas em
 `/storage/roms/ports/paper-mario-ttyd/data/` na caixa.
 
-### 5. Configure e compile — ⚠️ ponto de partida NÃO TESTADO
+### 5. Configure e compile — ⚠️ configure é uma RECONSTRUÇÃO, NÃO VERIFICADA
 
-> **NÃO TESTADO.** O comando abaixo foi montado a partir das opções
-> que o patch comprovadamente exige. Ele **nunca foi rodado de ponta
-> a ponta**, porque o toolchain necessário (veja abaixo) não está
-> registrado. Trate como um ponto de partida a completar, não como
-> uma receita pronta.
+> **RECONSTRUÇÃO — NÃO VERIFICADA.** O comando de configure abaixo
+> foi reconstruído depois do fato. O que é **confirmado** (de um
+> trecho preservado do `CMakeCache.txt`): gerador Ninja, `Release`,
+> `TTYD_VERSION=G8ME01`, `TTYD_BACKEND=headless`,
+> `TTYD_STV_GLES2=ON`. O **comando de build é confirmado** (foi o
+> comando registrado, rodado a partir da raiz do projeto):
+>
+> ```powershell
+> cmake --build inbox/paper-mario-ttyd/work/build-stv --target ttyd -j 8
+> ```
+>
+> O comando de configure em si **nunca foi rodado de ponta a ponta**,
+> e os valores originais de `STV_SDL_INCLUDE` e `STV_KHR_INCLUDE`
+> **não foram recuperados** — os dois caminhos abaixo existem e
+> correspondem aos includes que o código usa, mas são o melhor palpite
+> da reconstrução, não os valores registrados. O backup do Drive não
+> contém `CMakeCache.txt`. Trate o comando de configure como um ponto
+> de partida a verificar, não como uma receita testada.
 
-```sh
-cmake -S . -B build-stv -G Ninja \
-    --toolchain <seu-arquivo-de-toolchain-clang-aarch64> \
-    -DCMAKE_BUILD_TYPE=RelWithDebInfo \
-    -DTTYD_VERSION=G8ME01 \
-    -DTTYD_BACKEND=headless \
-    -DTTYD_STV_GLES2=ON
-cmake --build build-stv
+```powershell
+$p = 'C:/Users/Jeronimo/Documents/tvbox/jogos/projeto'
+$w = "$p/inbox/paper-mario-ttyd/work"
+
+cmake -S "$w/paper-cut" -B "$w/build-stv" -G Ninja `
+  "-DCMAKE_TOOLCHAIN_FILE=$w/zig-arm64.cmake" `
+  "-DCMAKE_MAKE_PROGRAM=C:/Users/Jeronimo/AppData/Local/Microsoft/WinGet/Links/ninja.exe" `
+  -DCMAKE_BUILD_TYPE=Release `
+  -DTTYD_VERSION=G8ME01 `
+  -DTTYD_BACKEND=headless `
+  -DTTYD_STV_GLES2=ON `
+  "-DSTV_SDL_INCLUDE=$p/toolchains/sm64-include" `
+  "-DSTV_KHR_INCLUDE=$p/toolchains/sm64-zig/smoke/khr" `
+  "-DSTV_TARGET_LIBS=$w/link-libs"
+```
+
+Os caminhos acima são os caminhos originais do autor no Windows —
+adapte `$p` para a raiz do seu próprio projeto. Depois compile com o
+comando confirmado:
+
+```powershell
+cmake --build "$w/build-stv" --target ttyd -j 8
 ```
 
 Entradas conhecidas do CMake (do patch — estas são verificadas, o
@@ -209,24 +248,48 @@ Defina antes de rodar o `launch.sh` (o README documenta os padrões):
 | `TTYD_STV_DEBUG` | Saída extra de debug do STV |
 | `TTYD_STV_NO_MAT_SORT` | Desliga a ordenação de materiais do STV |
 
-## Peça que falta: o toolchain
+## Toolchain — identificado, configure é reconstrução
 
-Para fechar o passo 5, ainda falta alguém registrar:
+O toolchain do build de 28 de novembro de 2026 está identificado:
 
-1. a **versão do Clang** e o **arquivo de toolchain ARM64**
-   (compilador, sysroot, triple do alvo) usados no build de 28 de
-   novembro;
-2. de onde vieram os headers e as bibliotecas SDL2 / GLESv2 do alvo
-   (o sysroot do EmuELEC? outro sysroot? quais versões?);
-3. a linha de comando exata do `cmake`, e o `CMakeCache.txt`
-   resultante (ou ao menos os valores de `CMAKE_C_COMPILER`,
-   `CMAKE_CXX_COMPILER` e `CMAKE_SYSROOT` dele).
+- **Zig 0.14.1, Clang 19.1.7, LLD 19.1.7** — versões de Clang e LLD
+  confirmadas em três binários ARM64 preservados.
+- **Arquivo de toolchain:** `work/zig-arm64.cmake`, usando os
+  wrappers `aarch64-clang.exe` e `aarch64-clang++.exe`. Ele mira
+  `aarch64-linux-gnu.2.29` com `-mcpu=cortex_a53`.
+- **Sysroot:** o toolchain **não define `CMAKE_SYSROOT`**. O Zig
+  fornece os headers e o suporte à glibc 2.29 a partir da própria
+  distribuição, em
+  `toolchains/sm64-zig/zig-x86_64-windows-0.14.1/lib`.
+- **Bibliotecas do alvo:** as bibliotecas SDL2 e GLESv2 do port ficam
+  em `work/link-libs` (`-DSTV_TARGET_LIBS`).
+- **Valores de configure confirmados** (de um trecho preservado do
+  `CMakeCache.txt`): gerador Ninja, `Release`,
+  `TTYD_VERSION=G8ME01`, `TTYD_BACKEND=headless`,
+  `TTYD_STV_GLES2=ON`.
+- **Comando de build confirmado:** `cmake --build
+  inbox/paper-mario-ttyd/work/build-stv --target ttyd -j 8`, rodado
+  a partir da raiz do projeto.
 
-Enquanto isso não for registrado, um iniciante consegue chegar até o
-passo 4 (árvore de fontes com o patch, pronta para compilar) e não
-passa disso sozinho. Se você reproduzir o build, por favor contribua
-com o arquivo de toolchain e o comando que funcionou de volta para
-este repo.
+Ainda falta, para o guia ser uma receita testada:
+
+1. o **arquivo `zig-arm64.cmake` em si** — ele ainda não está neste
+   repo. Por favor, contribua com ele (e com os scripts wrappers
+   `aarch64-clang`, se forem arquivos separados);
+2. os **valores originais exatos de `STV_SDL_INCLUDE` e
+   `STV_KHR_INCLUDE`** — os caminhos do passo 5 são uma reconstrução,
+   não os valores registrados;
+3. uma **execução do configure + build de ponta a ponta** com o
+   comando reconstruído, e o `CMakeCache.txt` resultante;
+4. o método exato usado para extrair `data/files` + `data/sys` da
+   ISO (veja o passo 4).
+
+Enquanto (1)–(3) não forem registrados, um iniciante chega até uma
+árvore de fontes com o patch, com o toolchain conhecido e um comando
+de configure reconstruído, mas ainda sem um build verificado
+funcionando. Se você reproduzir o build, por favor contribua com o
+arquivo de toolchain e o comando que funcionou de volta para este
+repo.
 
 ## Se der errado
 

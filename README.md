@@ -29,10 +29,11 @@ the **STV-2000** TV box: Amlogic S905W, EmuELEC 4.3, Mali-450, 1 GB of RAM.
   the `ttyd-us` binary yourself; see
   [docs/BUILDING-STV.md](docs/BUILDING-STV.md) (also in Portuguese:
   [docs/BUILDING-STV.pt-BR.md](docs/BUILDING-STV.pt-BR.md)).
-  ⚠️ The build guide is honest about its gap: the exact ARM64 Clang
-  toolchain used for the November 28, 2026 build was not recorded, so
-  the configure command there is an UNTESTED starting point, not a
-  tested recipe;
+  ⚠️ The build guide is honest about its gap: the toolchain is now
+  identified (Zig 0.14.1 / Clang 19.1.7 / LLD 19.1.7, toolchain file
+  `work/zig-arm64.cmake` — not yet in this repo), but the configure
+  command there is a reconstruction, NOT verified, not a tested
+  recipe;
 - a manifest with the SHA-256 hashes of the box files, so you can verify
   your own copy.
 
