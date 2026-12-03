@@ -1,0 +1,26 @@
+# zig-arm64.cmake — STV-2000 ARM64 cross toolchain (example)
+#
+# This is the toolchain file used for the November 28, 2026 build of
+# the STV-2000 TTYD port (Zig 0.14.1 / Clang 19.1.7 / LLD 19.1.7),
+# sanitized for publication: the original file contained the author's
+# literal Windows paths. Replace <WORK> below with the path of your
+# own work folder — the folder that contains paper-cut/, build-stv/,
+# link-libs/ and bin/ (with the aarch64-clang wrappers) — and copy
+# this file to work/zig-arm64.cmake before configuring (see
+# docs/BUILDING-STV.md, step 5).
+#
+# Confirmed from the original file: Linux/aarch64, compilers and
+# binutils in work/bin/, CMAKE_C_COMPILER_WORKS /
+# CMAKE_CXX_COMPILER_WORKS set to 1 (no compiler test is run), and
+# CMAKE_POSITION_INDEPENDENT_CODE ON (the patch sets it OFF again for
+# the ttyd target itself).
+
+set(CMAKE_SYSTEM_NAME Linux)
+set(CMAKE_SYSTEM_PROCESSOR aarch64)
+set(CMAKE_C_COMPILER "<WORK>/bin/aarch64-clang.exe")
+set(CMAKE_CXX_COMPILER "<WORK>/bin/aarch64-clang++.exe")
+set(CMAKE_AR "<WORK>/bin/aarch64-ar.exe" CACHE FILEPATH "")
+set(CMAKE_RANLIB "<WORK>/bin/aarch64-ranlib.exe" CACHE FILEPATH "")
+set(CMAKE_C_COMPILER_WORKS 1)
+set(CMAKE_CXX_COMPILER_WORKS 1)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)

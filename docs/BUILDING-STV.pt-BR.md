@@ -20,19 +20,24 @@ compilar você precisa de três coisas que não estão aqui:
    jogo e a imagem do disco nunca são distribuídos aqui;
 3. **um toolchain Clang de cross-compilação para ARM64** para o
    S905W. O toolchain usado no build de 28 de novembro de 2026 já
-   foi **identificado: Zig 0.14.1, Clang 19.1.7 e LLD 19.1.7**, com o
-   arquivo de toolchain `work/zig-arm64.cmake` (ainda não está neste
-   repo — veja abaixo). Ele usa os wrappers `aarch64-clang.exe` /
-   `aarch64-clang++.exe`, mira `aarch64-linux-gnu.2.29` com
-   `-mcpu=cortex_a53`, e **não define `CMAKE_SYSROOT`** — o Zig
-   fornece os headers e o suporte à glibc 2.29 a partir da própria
-   distribuição. As bibliotecas SDL2/GLESv2 do alvo ficam em
-   `work/link-libs`. O comando `cmake` completo de configuração, por
-   outro lado, é uma **reconstrução, NÃO VERIFICADA**: os valores
-   originais de `STV_SDL_INCLUDE` / `STV_KHR_INCLUDE` não foram
-   recuperados, o backup do Drive não tem `CMakeCache.txt`, e o
-   comando nunca foi rodado de ponta a ponta. Veja o passo 5 e
-   [Toolchain — identificado, configure é reconstrução](#toolchain--identificado-configure-é-reconstrução)
+   foi **identificado e confirmado pelo próprio arquivo de
+   toolchain: Zig 0.14.1, Clang 19.1.7 e LLD 19.1.7**, com o arquivo
+   `work/zig-arm64.cmake` — uma cópia higienizada está neste repo em
+   [`toolchains/zig-arm64.cmake.example`](../toolchains/zig-arm64.cmake.example)
+   (o original continha os caminhos literais do Windows do autor, por
+   isso ele é publicado como exemplo, com um placeholder `<WORK>` —
+   ajuste para a sua própria pasta `work/`). Ele usa os wrappers
+   `aarch64-clang.exe` / `aarch64-clang++.exe` em `work/bin/`, mira
+   `aarch64-linux-gnu.2.29` com `-mcpu=cortex_a53`, e **não define
+   `CMAKE_SYSROOT`** — o Zig fornece os headers e o suporte à glibc
+   2.29 a partir da própria distribuição. As bibliotecas SDL2/GLESv2
+   do alvo ficam em `work/link-libs`. O comando `cmake` completo de
+   configuração, por outro lado, continua sendo uma **reconstrução,
+   NÃO VERIFICADA**: os valores originais de `STV_SDL_INCLUDE` /
+   `STV_KHR_INCLUDE` não foram recuperados, o backup do Drive não
+   tem `CMakeCache.txt`, e o comando nunca foi rodado de ponta a
+   ponta. Veja o passo 5 e
+   [Toolchain — confirmado pelo arquivo](#toolchain--confirmado-pelo-arquivo)
    abaixo.
 
 Se você só quer *instalar* um `ttyd-us` já compilado numa caixa igual,
@@ -66,9 +71,11 @@ Requisitos de build do upstream (do `docs/BUILDING.md`): Clang (os
 RELs usam pragmas de seção que só o Clang entende), CMake 3.25+,
 Ninja, Python 3 e as ferramentas do LLVM. O build STV usou **Zig
 0.14.1, Clang 19.1.7 e LLD 19.1.7** (versões de Clang e LLD
-confirmadas em três binários ARM64 preservados), com o arquivo de
-toolchain `work/zig-arm64.cmake` — veja
-[Toolchain](#toolchain--identificado-configure-é-reconstrução).
+confirmadas em três binários ARM64 preservados e pelo próprio arquivo
+de toolchain), com o arquivo de toolchain `work/zig-arm64.cmake` —
+uma cópia higienizada está neste repo em
+[`toolchains/zig-arm64.cmake.example`](../toolchains/zig-arm64.cmake.example);
+veja [Toolchain](#toolchain--confirmado-pelo-arquivo).
 
 ## O que a adaptação STV muda
 
@@ -173,7 +180,16 @@ instalação final precisa delas em
 ```powershell
 $p = 'C:/Users/Jeronimo/Documents/tvbox/jogos/projeto'
 $w = "$p/inbox/paper-mario-ttyd/work"
+```
 
+(Os caminhos `$p` / `$w` acima são os caminhos originais do autor no
+Windows — adapte para a raiz do seu próprio projeto. O arquivo de
+toolchain em si está neste repo como
+[`toolchains/zig-arm64.cmake.example`](../toolchains/zig-arm64.cmake.example):
+copie para `$w/zig-arm64.cmake` e troque `<WORK>` pela sua própria
+pasta `work/` antes de configurar.)
+
+```powershell
 cmake -S "$w/paper-cut" -B "$w/build-stv" -G Ninja `
   "-DCMAKE_TOOLCHAIN_FILE=$w/zig-arm64.cmake" `
   "-DCMAKE_MAKE_PROGRAM=C:/Users/Jeronimo/AppData/Local/Microsoft/WinGet/Links/ninja.exe" `
@@ -194,8 +210,8 @@ comando confirmado:
 cmake --build "$w/build-stv" --target ttyd -j 8
 ```
 
-Entradas conhecidas do CMake (do patch — estas são verificadas, o
-arquivo de toolchain não é):
+Entradas conhecidas do CMake (do patch — estas são verificadas; o
+arquivo de toolchain agora também está no repo, veja acima):
 
 | Variável | Significado |
 | --- | --- |
@@ -248,14 +264,36 @@ Defina antes de rodar o `launch.sh` (o README documenta os padrões):
 | `TTYD_STV_DEBUG` | Saída extra de debug do STV |
 | `TTYD_STV_NO_MAT_SORT` | Desliga a ordenação de materiais do STV |
 
-## Toolchain — identificado, configure é reconstrução
+## Toolchain — confirmado pelo arquivo
 
-O toolchain do build de 28 de novembro de 2026 está identificado:
+O toolchain do build de 28 de novembro de 2026 está confirmado pelo
+próprio arquivo de toolchain (`work/zig-arm64.cmake` — cópia
+higienizada neste repo em
+[`toolchains/zig-arm64.cmake.example`](../toolchains/zig-arm64.cmake.example)):
 
 - **Zig 0.14.1, Clang 19.1.7, LLD 19.1.7** — versões de Clang e LLD
   confirmadas em três binários ARM64 preservados.
-- **Arquivo de toolchain:** `work/zig-arm64.cmake`, usando os
-  wrappers `aarch64-clang.exe` e `aarch64-clang++.exe`. Ele mira
+- **Conteúdo do arquivo de toolchain** (higienizado — `<WORK>`
+  substitui o caminho literal do Windows do autor; ajuste para a sua
+  própria pasta `work/`):
+
+  ```cmake
+  set(CMAKE_SYSTEM_NAME Linux)
+  set(CMAKE_SYSTEM_PROCESSOR aarch64)
+  set(CMAKE_C_COMPILER "<WORK>/bin/aarch64-clang.exe")
+  set(CMAKE_CXX_COMPILER "<WORK>/bin/aarch64-clang++.exe")
+  set(CMAKE_AR "<WORK>/bin/aarch64-ar.exe" CACHE FILEPATH "")
+  set(CMAKE_RANLIB "<WORK>/bin/aarch64-ranlib.exe" CACHE FILEPATH "")
+  set(CMAKE_C_COMPILER_WORKS 1)
+  set(CMAKE_CXX_COMPILER_WORKS 1)
+  set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+  ```
+
+  Ou seja: Linux/aarch64, compiladores e binutils em `work/bin/`
+  (`aarch64-clang.exe`, `aarch64-clang++.exe`, `aarch64-ar.exe`,
+  `aarch64-ranlib.exe`), nenhum teste de compilador é rodado
+  (`CMAKE_*_COMPILER_WORKS 1`), e `CMAKE_POSITION_INDEPENDENT_CODE`
+  está ON aqui (o patch desliga de novo para o alvo `ttyd`). Ele mira
   `aarch64-linux-gnu.2.29` com `-mcpu=cortex_a53`.
 - **Sysroot:** o toolchain **não define `CMAKE_SYSROOT`**. O Zig
   fornece os headers e o suporte à glibc 2.29 a partir da própria
@@ -271,25 +309,21 @@ O toolchain do build de 28 de novembro de 2026 está identificado:
   inbox/paper-mario-ttyd/work/build-stv --target ttyd -j 8`, rodado
   a partir da raiz do projeto.
 
-Ainda falta, para o guia ser uma receita testada:
+A única peça ainda não verificada do comando de configure são os
+valores originais exatos de **`STV_SDL_INCLUDE` e `STV_KHR_INCLUDE`**
+— os caminhos do passo 5 são uma reconstrução, não os valores
+registrados. Ainda falta, para uma receita totalmente testada:
 
-1. o **arquivo `zig-arm64.cmake` em si** — ele ainda não está neste
-   repo. Por favor, contribua com ele (e com os scripts wrappers
-   `aarch64-clang`, se forem arquivos separados);
-2. os **valores originais exatos de `STV_SDL_INCLUDE` e
-   `STV_KHR_INCLUDE`** — os caminhos do passo 5 são uma reconstrução,
-   não os valores registrados;
-3. uma **execução do configure + build de ponta a ponta** com o
+1. uma **execução do configure + build de ponta a ponta** com o
    comando reconstruído, e o `CMakeCache.txt` resultante;
-4. o método exato usado para extrair `data/files` + `data/sys` da
+2. o método exato usado para extrair `data/files` + `data/sys` da
    ISO (veja o passo 4).
 
-Enquanto (1)–(3) não forem registrados, um iniciante chega até uma
-árvore de fontes com o patch, com o toolchain conhecido e um comando
-de configure reconstruído, mas ainda sem um build verificado
-funcionando. Se você reproduzir o build, por favor contribua com o
-arquivo de toolchain e o comando que funcionou de volta para este
-repo.
+Enquanto (1) não for feito, um iniciante tem uma árvore de fontes
+com o patch, um arquivo de toolchain confirmado e um comando de
+configure reconstruído, mas ainda não um build verificado funcionando.
+Se você reproduzir o build, por favor contribua com o comando que
+funcionou de volta para este repo.
 
 ## Se der errado
 

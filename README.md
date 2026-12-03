@@ -30,10 +30,12 @@ the **STV-2000** TV box: Amlogic S905W, EmuELEC 4.3, Mali-450, 1 GB of RAM.
   [docs/BUILDING-STV.md](docs/BUILDING-STV.md) (also in Portuguese:
   [docs/BUILDING-STV.pt-BR.md](docs/BUILDING-STV.pt-BR.md)).
   ⚠️ The build guide is honest about its gap: the toolchain is now
-  identified (Zig 0.14.1 / Clang 19.1.7 / LLD 19.1.7, toolchain file
-  `work/zig-arm64.cmake` — not yet in this repo), but the configure
-  command there is a reconstruction, NOT verified, not a tested
-  recipe;
+  confirmed from the toolchain file itself (Zig 0.14.1 / Clang
+  19.1.7 / LLD 19.1.7 — a sanitized copy is in
+  `toolchains/zig-arm64.cmake.example`), but the configure command
+  there is still a reconstruction, NOT verified — only the exact
+  `STV_SDL_INCLUDE` / `STV_KHR_INCLUDE` values are missing — not a
+  tested recipe;
 - a manifest with the SHA-256 hashes of the box files, so you can verify
   your own copy.
 
@@ -87,6 +89,8 @@ not an x86_64 build and does not run under Box64 — it is native ARM.
 │   └── MANIFEST.md                # box files NOT in this repo, with SHA-256
 ├── patches/
 │   └── stv.patch                  # STV changes vs upstream Paper Cut 689aaff (69 files)
+├── toolchains/
+│   └── zig-arm64.cmake.example    # sanitized ARM64 cross toolchain (Zig 0.14.1 / Clang 19.1.7)
 ├── port/
 │   └── src/headless/stv/          # new SDL2/GLES2 backend (stv_gx.c, stv_sdl2.c, ...)
 └── ports/

@@ -19,18 +19,23 @@ itself. To build you need three things that are not here:
    image are never distributed here;
 3. **an ARM64 Clang cross-compilation toolchain for the S905W.**
    The toolchain used for the November 28, 2026 build is now
-   **identified: Zig 0.14.1, Clang 19.1.7 and LLD 19.1.7**, via the
-   toolchain file `work/zig-arm64.cmake` (not yet in this repo — see
-   below). It uses the wrappers `aarch64-clang.exe` /
-   `aarch64-clang++.exe`, targets `aarch64-linux-gnu.2.29` with
-   `-mcpu=cortex_a53`, and sets **no `CMAKE_SYSROOT`** — Zig supplies
-   the glibc 2.29 headers/libs from its own distribution. The target
-   SDL2/GLESv2 libraries live in `work/link-libs`. The full `cmake`
-   configure command, however, is a **reconstruction, NOT verified**:
+   **identified and confirmed from the toolchain file itself: Zig
+   0.14.1, Clang 19.1.7 and LLD 19.1.7**, via `work/zig-arm64.cmake`
+   — a sanitized copy is in this repo at
+   [`toolchains/zig-arm64.cmake.example`](../toolchains/zig-arm64.cmake.example)
+   (the original contained the author's literal Windows paths, so it
+   is published as an example with a `<WORK>` placeholder — adjust it
+   to your own `work/` folder). It uses the wrappers
+   `aarch64-clang.exe` / `aarch64-clang++.exe` in `work/bin/`,
+   targets `aarch64-linux-gnu.2.29` with `-mcpu=cortex_a53`, and
+   sets **no `CMAKE_SYSROOT`** — Zig supplies the glibc 2.29
+   headers/libs from its own distribution. The target SDL2/GLESv2
+   libraries live in `work/link-libs`. The full `cmake` configure
+   command, however, is still a **reconstruction, NOT verified**:
    the original `STV_SDL_INCLUDE` / `STV_KHR_INCLUDE` values were
    not recovered, the Drive backup has no `CMakeCache.txt`, and the
    command has not been re-run end-to-end. See step 5 and
-   [Toolchain — identified, configure is a reconstruction](#toolchain--identified-configure-is-a-reconstruction)
+   [Toolchain — confirmed from the file](#toolchain--confirmed-from-the-file)
    below.
 
 If you only want to *install* an already-built `ttyd-us` on an identical
@@ -62,9 +67,11 @@ same: it needs your own disc, and it reads the extracted data folders
 Upstream build requirements (from `docs/BUILDING.md`): Clang (the RELs
 are linked in with clang-only section pragmas), CMake 3.25+, Ninja,
 Python 3 and LLVM tools. The STV build used **Zig 0.14.1, Clang 19.1.7
-and LLD 19.1.7** (confirmed from three preserved ARM64 binaries), with
-the toolchain file `work/zig-arm64.cmake` — see
-[Toolchain](#toolchain--identified-configure-is-a-reconstruction).
+and LLD 19.1.7** (confirmed from three preserved ARM64 binaries and
+from the toolchain file itself), with the toolchain file
+`work/zig-arm64.cmake` — a sanitized copy is in this repo at
+[`toolchains/zig-arm64.cmake.example`](../toolchains/zig-arm64.cmake.example);
+see [Toolchain](#toolchain--confirmed-from-the-file).
 
 ## What the STV adaptation changes
 
@@ -165,7 +172,15 @@ copy for the box: the finished install needs them at
 ```powershell
 $p = 'C:/Users/Jeronimo/Documents/tvbox/jogos/projeto'
 $w = "$p/inbox/paper-mario-ttyd/work"
+```
 
+(The `$p` / `$w` paths above are the original author's Windows paths —
+adapt them to your own project root. The toolchain file itself is in
+this repo as [`toolchains/zig-arm64.cmake.example`](../toolchains/zig-arm64.cmake.example):
+copy it to `$w/zig-arm64.cmake` and replace `<WORK>` with your own
+`work/` folder before configuring.)
+
+```powershell
 cmake -S "$w/paper-cut" -B "$w/build-stv" -G Ninja `
   "-DCMAKE_TOOLCHAIN_FILE=$w/zig-arm64.cmake" `
   "-DCMAKE_MAKE_PROGRAM=C:/Users/Jeronimo/AppData/Local/Microsoft/WinGet/Links/ninja.exe" `
@@ -185,8 +200,8 @@ to your own project root. Then build with the confirmed command:
 cmake --build "$w/build-stv" --target ttyd -j 8
 ```
 
-Known CMake inputs (from the patch — these are verified, the toolchain
-file is not):
+Known CMake inputs (from the patch — these are verified; the
+toolchain file is now also in the repo, see above):
 
 | Variable | Meaning |
 | --- | --- |
@@ -239,15 +254,37 @@ Set before running `launch.sh` (the README documents the defaults):
 | `TTYD_STV_DEBUG` | Extra STV debug output |
 | `TTYD_STV_NO_MAT_SORT` | Disable STV material sorting |
 
-## Toolchain — identified, configure is a reconstruction
+## Toolchain — confirmed from the file
 
-The toolchain for the November 28, 2026 build is identified:
+The toolchain for the November 28, 2026 build is confirmed from the
+toolchain file itself (`work/zig-arm64.cmake` — sanitized copy in this
+repo at [`toolchains/zig-arm64.cmake.example`](../toolchains/zig-arm64.cmake.example)):
 
 - **Zig 0.14.1, Clang 19.1.7, LLD 19.1.7** — Clang and LLD versions
   confirmed from three preserved ARM64 binaries.
-- **Toolchain file:** `work/zig-arm64.cmake`, using the wrappers
-  `aarch64-clang.exe` and `aarch64-clang++.exe`. It targets
-  `aarch64-linux-gnu.2.29` with `-mcpu=cortex_a53`.
+- **Toolchain file contents** (sanitized — `<WORK>` replaces the
+  author's literal Windows path; adjust it to your own `work/`
+  folder):
+
+  ```cmake
+  set(CMAKE_SYSTEM_NAME Linux)
+  set(CMAKE_SYSTEM_PROCESSOR aarch64)
+  set(CMAKE_C_COMPILER "<WORK>/bin/aarch64-clang.exe")
+  set(CMAKE_CXX_COMPILER "<WORK>/bin/aarch64-clang++.exe")
+  set(CMAKE_AR "<WORK>/bin/aarch64-ar.exe" CACHE FILEPATH "")
+  set(CMAKE_RANLIB "<WORK>/bin/aarch64-ranlib.exe" CACHE FILEPATH "")
+  set(CMAKE_C_COMPILER_WORKS 1)
+  set(CMAKE_CXX_COMPILER_WORKS 1)
+  set(CMAKE_POSITION_INDEPENDENT_CODE ON)
+  ```
+
+  So: Linux/aarch64, compilers and binutils in `work/bin/`
+  (`aarch64-clang.exe`, `aarch64-clang++.exe`, `aarch64-ar.exe`,
+  `aarch64-ranlib.exe`), no compiler test is run
+  (`CMAKE_*_COMPILER_WORKS 1`), and `CMAKE_POSITION_INDEPENDENT_CODE`
+  is ON here (the patch sets it OFF again for the `ttyd` target
+  itself). It targets `aarch64-linux-gnu.2.29` with
+  `-mcpu=cortex_a53`.
 - **Sysroot:** the toolchain sets **no `CMAKE_SYSROOT`**. Zig supplies
   the glibc 2.29 headers and support from its own distribution, at
   `toolchains/sm64-zig/zig-x86_64-windows-0.14.1/lib`.
@@ -260,24 +297,20 @@ The toolchain for the November 28, 2026 build is identified:
   inbox/paper-mario-ttyd/work/build-stv --target ttyd -j 8`, run from
   the project root.
 
-Still missing, so the guide is not yet a tested recipe:
+The only remaining unverified piece of the configure command is the
+exact original values of **`STV_SDL_INCLUDE` and `STV_KHR_INCLUDE`**
+— the paths in step 5 are a reconstruction, not the recorded values.
+Still missing for a fully tested recipe:
 
-1. the **`zig-arm64.cmake` file itself** — it is not in this repo yet.
-   Please contribute it (and the `aarch64-clang` wrapper scripts, if
-   they are separate files);
-2. the **exact original values of `STV_SDL_INCLUDE` and
-   `STV_KHR_INCLUDE`** — the paths in step 5 are a reconstruction,
-   not the recorded values;
-3. a **re-run of the configure + build end-to-end** with the
+1. a **re-run of the configure + build end-to-end** with the
    reconstructed command, and the resulting `CMakeCache.txt`;
-4. the exact method used to extract `data/files` + `data/sys` from
+2. the exact method used to extract `data/files` + `data/sys` from
    the ISO (see step 4).
 
-Until (1)–(3) are recorded, a beginner can get as far as a patched
-source tree with a known toolchain and a reconstructed configure
-command, but has not yet got a verified working build. If you
-reproduce the build, please contribute the toolchain file and the
-working command back to this repo.
+Until (1) is done, a beginner has a patched source tree, a confirmed
+toolchain file and a reconstructed configure command, but not yet a
+verified working build. If you reproduce the build, please contribute
+the working command back to this repo.
 
 ## Troubleshooting
 
