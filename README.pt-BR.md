@@ -1,4 +1,4 @@
-![Paper Mario: The Thousand-Year Door — capa STV-2000: ilustração original em papel recortado de uma porta de papel entreaberta com luz dourada, sete estrelas de papel brilhando acima dela, colinas, nuvens e sol de papel, com o título "Thousand Year Door" numa faixa de papel — sem personagens, sem logos](assets/cover.webp)
+![Paper Mario: The Thousand-Year Door — capa STV-2000: ilustração original em papel recortado de uma porta de papel entreaberta com luz dourada, sete estrelas de papel brilhando acima dela, colinas, nuvens e sol de papel, com o título "Thousand Year Door" numa faixa de papel — sem personagens, sem logos](cover.webp)
 
 # Paper Mario: The Thousand-Year Door — STV-2000 / EmuELEC
 
@@ -64,8 +64,7 @@ Não é um build x86_64 e não roda com Box64 — é nativo ARM.
 ├── LICENSE
 ├── .gitignore
 ├── install.sh                     # instala só a adaptação, na caixa
-├── assets/
-│   └── cover.webp                 # capa original em papel recortado
+├── cover.webp                     # capa original em papel recortado
 ├── docs/
 │   └── MANIFEST.md                # arquivos da caixa que NÃO estão no repo, com SHA-256
 └── ports/

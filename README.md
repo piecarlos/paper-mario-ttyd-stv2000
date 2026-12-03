@@ -1,4 +1,4 @@
-![Paper Mario: The Thousand-Year Door — STV-2000 cover: an original paper-craft illustration of a paper doorway ajar with golden light, seven glowing paper stars above it, paper hills, clouds and sun, with the title "Thousand Year Door" on a paper banner — no characters, no logos](assets/cover.webp)
+![Paper Mario: The Thousand-Year Door — STV-2000 cover: an original paper-craft illustration of a paper doorway ajar with golden light, seven glowing paper stars above it, paper hills, clouds and sun, with the title "Thousand Year Door" on a paper banner — no characters, no logos](cover.webp)
 
 # Paper Mario: The Thousand-Year Door — STV-2000 / EmuELEC
 
@@ -66,8 +66,7 @@ not an x86_64 build and does not run under Box64 — it is native ARM.
 ├── LICENSE
 ├── .gitignore
 ├── install.sh                     # installs only the adaptation, on the box
-├── assets/
-│   └── cover.webp                 # original paper-craft cover art
+├── cover.webp                     # original paper-craft cover art
 ├── docs/
 │   └── MANIFEST.md                # box files NOT in this repo, with SHA-256
 └── ports/
