@@ -1,0 +1,38 @@
+# Binário do port e módulos recompilados — NUNCA commitar
+ttyd-us
+ttyd-us.*
+*.so
+*.o
+*.a
+
+# Dados do jogo — NUNCA commitar
+data/
+*.iso
+*.gcm
+*.rvz
+*.gcz
+*.chd
+*.nds
+*.z64
+*.o2r
+*.wbfs
+
+# Saves, logs e estado local
+saves/
+*.log
+dialog-*.log
+.capture-dialog
+*.bak-*
+*.tmp
+
+# Runtimes e arquivos grandes
+*.squashfs
+*.tar
+*.tar.zst
+*.zip
+
+# Sistema / editor
+.DS_Store
+Thumbs.db
+*.swp
+*~
