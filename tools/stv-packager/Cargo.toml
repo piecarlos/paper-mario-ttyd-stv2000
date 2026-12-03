@@ -1,0 +1,8 @@
+[package]
+name = "stv-packager"
+version = "0.1.0"
+edition = "2024"
+description = "Prepara Paper Mario: The Thousand-Year Door (GameCube, US G8ME01) para a STV-2000 a partir da ISO do usuário — só escolher a ISO e pronto."
+license = "MIT"
+
+[dependencies]

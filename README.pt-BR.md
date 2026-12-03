@@ -92,7 +92,8 @@ Não é um build x86_64 e não roda com Box64 — é nativo ARM.
 ├── toolchains/
 │   └── zig-arm64.cmake.example    # toolchain ARM64 higienizado (Zig 0.14.1 / Clang 19.1.7)
 ├── tools/
-│   └── stream_iso_data.py         # script higienizado de extração da ISO (envia FST + boot.bin por SSH)
+│   ├── stream_iso_data.py         # script higienizado de extração da ISO (envia FST + boot.bin por SSH)
+│   └── stv-packager/              # empacotador em Rust: ISO -> pasta pronta para o pendrive (veja abaixo)
 ├── port/
 │   └── src/headless/stv/          # backend novo SDL2/GLES2 (stv_gx.c, stv_sdl2.c, ...)
 └── ports/
@@ -170,6 +171,17 @@ chmod +x /storage/.local/ports/paper-mario-ttyd/launch.sh
 
 Depois, abra o jogo pelo menu Ports do EmulationStation. O log fica em
 `/tmp/stv-paper-mario-ttyd-ports.log`.
+
+## O empacotador — o jeito mais fácil de preparar a pasta do jogo
+
+`tools/stv-packager/` é um programinha em Rust (sem interface ainda, sem IA, sem rede, sem SSH) que prepara a pasta do jogo a partir da sua própria ISO, pronta para levar no pendrive até a caixa:
+
+```sh
+cd tools/stv-packager
+cargo run -- "<ISO>" <SAIDA> [--binary-dir DIR]
+```
+
+Ele confere se a ISO é a versão US (G8ME01) e recusa qualquer outro disco, extrai `data/files/` + `data/sys/` e monta a pasta de saída com os scripts do port e um `COMO-COPIAR.txt` / `HOW-TO-COPY.txt` dizendo onde copiar cada parte na caixa. Controles genéricos funcionam direto — o EmuELEC já entende eles. Com `--binary-dir` (uma pasta com o seu próprio `ttyd-us` e `rel/*.so` já compilados) ele copia o binário junto; sem ele, prepara os dados e os scripts do mesmo jeito e avisa que ainda falta o binário (veja `docs/BUILDING-STV.pt-BR.md`). Detalhes em `tools/stv-packager/README.md`.
 
 ## Variáveis de ambiente
 
