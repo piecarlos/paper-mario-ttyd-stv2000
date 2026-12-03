@@ -177,37 +177,39 @@ instalação final precisa delas em
 > contém `CMakeCache.txt`. Trate o comando de configure como um ponto
 > de partida a verificar, não como uma receita testada.
 
+> Os caminhos abaixo usam placeholders: `$PROJECT` é a raiz do seu
+> projeto (a pasta que contém `inbox/`), `$WORK` é
+> `$PROJECT/inbox/paper-mario-ttyd/work`. Troque pelos seus próprios
+> caminhos, e `<path-to-ninja.exe>` pelo caminho do seu binário Ninja.
+
 ```powershell
-$p = 'C:/Users/Jeronimo/Documents/tvbox/jogos/projeto'
-$w = "$p/inbox/paper-mario-ttyd/work"
+$PROJECT = '<PROJECT>'
+$WORK = "$PROJECT/inbox/paper-mario-ttyd/work"
 ```
 
-(Os caminhos `$p` / `$w` acima são os caminhos originais do autor no
-Windows — adapte para a raiz do seu próprio projeto. O arquivo de
-toolchain em si está neste repo como
+(O arquivo de toolchain em si está neste repo como
 [`toolchains/zig-arm64.cmake.example`](../toolchains/zig-arm64.cmake.example):
-copie para `$w/zig-arm64.cmake` e troque `<WORK>` pela sua própria
+copie para `$WORK/zig-arm64.cmake` e troque `<WORK>` pela sua própria
 pasta `work/` antes de configurar.)
 
 ```powershell
-cmake -S "$w/paper-cut" -B "$w/build-stv" -G Ninja `
-  "-DCMAKE_TOOLCHAIN_FILE=$w/zig-arm64.cmake" `
-  "-DCMAKE_MAKE_PROGRAM=C:/Users/Jeronimo/AppData/Local/Microsoft/WinGet/Links/ninja.exe" `
+cmake -S "$WORK/paper-cut" -B "$WORK/build-stv" -G Ninja `
+  "-DCMAKE_TOOLCHAIN_FILE=$WORK/zig-arm64.cmake" `
+  "-DCMAKE_MAKE_PROGRAM=<path-to-ninja.exe>" `
   -DCMAKE_BUILD_TYPE=Release `
   -DTTYD_VERSION=G8ME01 `
   -DTTYD_BACKEND=headless `
   -DTTYD_STV_GLES2=ON `
-  "-DSTV_SDL_INCLUDE=$p/toolchains/sm64-include" `
-  "-DSTV_KHR_INCLUDE=$p/toolchains/sm64-zig/smoke/khr" `
-  "-DSTV_TARGET_LIBS=$w/link-libs"
+  "-DSTV_SDL_INCLUDE=$PROJECT/toolchains/sm64-include" `
+  "-DSTV_KHR_INCLUDE=$PROJECT/toolchains/sm64-zig/smoke/khr" `
+  "-DSTV_TARGET_LIBS=$WORK/link-libs"
 ```
 
-Os caminhos acima são os caminhos originais do autor no Windows —
-adapte `$p` para a raiz do seu próprio projeto. Depois compile com o
+Troque `$PROJECT` e `$WORK` acima pelos seus próprios caminhos. Depois compile com o
 comando confirmado:
 
 ```powershell
-cmake --build "$w/build-stv" --target ttyd -j 8
+cmake --build "$WORK/build-stv" --target ttyd -j 8
 ```
 
 Entradas conhecidas do CMake (do patch — estas são verificadas; o
