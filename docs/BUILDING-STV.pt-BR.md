@@ -1,0 +1,264 @@
+# Como compilar o port de Paper Mario: The Thousand-Year Door para a STV-2000
+
+> **Read in English:** [BUILDING-STV.md](BUILDING-STV.md)
+
+Este guia explica como compilar o binário `ttyd-us` e os módulos
+`rel/*.so` para a STV-2000 a partir do código-fonte. É a metade que
+faltava neste repo: o guia de instalação no [README](../README.pt-BR.md)
+cobre os scripts de adaptação, este guia cobre a compilação do binário
+do jogo.
+
+## Leia primeiro — aviso honesto
+
+**Este repo sozinho não compila o jogo.** Ele contém a adaptação
+STV-2000 (o patch e o backend novo), mas não o jogo em si. Para
+compilar você precisa de três coisas que não estão aqui:
+
+1. o código-fonte do **Paper Cut** (veja abaixo);
+2. **a sua própria cópia legalmente obtida** de *Paper Mario: The
+   Thousand-Year Door* (GameCube, versão US, `G8ME01`) — os dados do
+   jogo e a imagem do disco nunca são distribuídos aqui;
+3. **um toolchain Clang de cross-compilação para ARM64 + sysroot**
+   para o S905W. O toolchain exato e o comando `cmake` exato usados
+   no build de 28 de novembro de 2026 na caixa não foram registrados
+   — a pasta de build (`build-stv`) não existe mais. Veja
+   [Peça que falta: o toolchain](#peça-que-falta-o-toolchain) abaixo.
+   O comando do passo 5 é um **ponto de partida, marcado como NÃO
+   TESTADO** — ele nunca foi rodado de ponta a ponta. Não trate como
+   uma receita que funciona.
+
+Se você só quer *instalar* um `ttyd-us` já compilado numa caixa igual,
+não precisa deste guia — siga o [README](../README.pt-BR.md).
+
+## Crédito ao projeto original
+
+O port é construído sobre o **Paper Cut**, do LLCOOLT, um port nativo
+de *Paper Mario: The Thousand-Year Door* (GameCube) para Windows,
+macOS, Linux, iOS e Android:
+
+- Repo original: <https://github.com/LLCOOLT/paper-cut>
+- Decompilação na qual ele se baseia: <https://github.com/LLCOOLT/ttyd>
+- Guia de build original:
+  <https://github.com/LLCOOLT/paper-cut/blob/main/docs/BUILDING.md>
+
+O trabalho STV-2000 deste repo foi desenvolvido sobre o commit
+**`689aaff`** ("README and docs: a shorter README, the Paper Cut
+banner, clearer names and wording", o `main` do dia 27 de novembro de
+2026). **Use exatamente esse commit** — o patch abaixo foi verificado
+aplicando limpo no `689aaff` (3 de dezembro de 2026), e ele *não*
+aplica limpo no `main` atual do upstream (0.6.0), que já andou desde
+então.
+
+O próprio Paper Cut diz: "No game data is included. You need your own
+copy of the game: Paper Cut runs from your disc image." Com o build
+STV é igual: precisa do seu próprio disco, e ele lê os dados extraídos
+(veja o passo 4).
+
+Requisitos de build do upstream (do `docs/BUILDING.md`): Clang (os
+RELs usam pragmas de seção que só o Clang entende), CMake 3.25+,
+Ninja, Python 3 e as ferramentas do LLVM.
+
+## O que a adaptação STV muda
+
+O Paper Cut original renderiza com Aurora (WebGPU/Dawn + SDL3). Isso
+não roda na STV-2000 (Mali-450, só OpenGL ES 2.0, 1 GB de RAM). A
+adaptação troca o backend de vídeo/áudio por SDL2 + GLES 2.0 e adapta
+o port ao mapa de memória fixo da caixa. Ela é:
+
+- [`../patches/stv.patch`](../patches/stv.patch) — um patch sobre o
+  upstream `689aaff`: **69 arquivos modificados** (3.000 inserções,
+  106 remoções), gerado a partir da cópia de trabalho usada nos builds
+  de 27 e 28 de novembro de 2026. O patch foi convertido das quebras
+  de linha do Windows para LF, e um hunk em `rels/gor/src/gor_01.c`
+  (a correção de diálogo de 27 de novembro — o evento da máfia espera
+  o evento inline terminar antes do próximo movimento) teve as
+  strings em japonês restauradas byte a byte a partir do upstream,
+  porque a transferência do arquivo tinha embaralhado os caracteres.
+  As linhas adicionadas não foram alteradas.
+- [`../port/src/headless/stv/`](../port/src/headless/stv/) — o backend
+  novo, 5 arquivos que não existiam no upstream: `stv_gx.c`,
+  `stv_gx_tex.c`, `stv_sdl2.c`, `stv_savestate.c`, `stv_internal.h`.
+  É a implementação do GX em GLES 2.0, a camada SDL2 de janela/áudio
+  (ALSA), o EFB em 640×480 e os save states.
+
+O patch adiciona a opção de CMake `TTYD_STV_GLES2` ("STV-2000 SDL2 +
+GLES2 backend (with headless)"). Com ela ligada, o backend headless é
+usado, os fontes em `stv/` entram na compilação, os save states são
+habilitados, e o binário é linkado com `SDL2` + `GLESv2`, sem PIE e
+com base de imagem fixa. No Linux aarch64 os RELs são mapeados numa
+base fixa (`0x400000000`) e o snapheap em `0x300000000`.
+
+## Passos do build
+
+### 1. Clone o Paper Cut original, com submódulos, no commit 689aaff
+
+```sh
+git clone --recurse-submodules https://github.com/LLCOOLT/paper-cut.git
+cd paper-cut
+git checkout 689aaff
+```
+
+### 2. Aplique o patch STV
+
+De dentro do checkout do `paper-cut`:
+
+```sh
+git apply /caminho/para/paper-mario-ttyd-stv2000/patches/stv.patch
+```
+
+Tem que aplicar sem erro e sem saída. Se o `git apply` reclamar de
+falha, você não está no `689aaff` — confira com
+`git log --oneline -1`.
+
+### 3. Copie os fontes do backend STV
+
+```sh
+cp -r /caminho/para/paper-mario-ttyd-stv2000/port/src/headless/stv \
+    port/src/headless/stv
+```
+
+Depois dos passos 2 e 3, o `git status --short` deve mostrar os 69
+arquivos modificados do patch mais a pasta nova
+`port/src/headless/stv/`.
+
+### 4. Coloque os dados do seu próprio jogo
+
+Você precisa da sua própria imagem de disco US (`G8ME01`). O build
+STV lê os dados extraídos, não a ISO direto:
+
+- `data/files/` e `data/sys/` — 591,8 MB, 3.205 arquivos na caixa.
+
+O passo de extração em si não está documentado neste repo (os dados
+na caixa de origem foram extraídos durante o trabalho de 27 e 28 de
+novembro de 2026 e a ferramenta exata não foi registrada). Coloque as
+pastas `files/` e `sys/` extraídas onde o build espera os dados do
+jogo (veja o `docs/BUILDING.md` do upstream para saber como o Paper
+Cut localiza os dados do disco), e guarde uma cópia para a caixa: a
+instalação final precisa delas em
+`/storage/roms/ports/paper-mario-ttyd/data/` na caixa.
+
+### 5. Configure e compile — ⚠️ ponto de partida NÃO TESTADO
+
+> **NÃO TESTADO.** O comando abaixo foi montado a partir das opções
+> que o patch comprovadamente exige. Ele **nunca foi rodado de ponta
+> a ponta**, porque o toolchain necessário (veja abaixo) não está
+> registrado. Trate como um ponto de partida a completar, não como
+> uma receita pronta.
+
+```sh
+cmake -S . -B build-stv -G Ninja \
+    --toolchain <seu-arquivo-de-toolchain-clang-aarch64> \
+    -DCMAKE_BUILD_TYPE=RelWithDebInfo \
+    -DTTYD_VERSION=G8ME01 \
+    -DTTYD_BACKEND=headless \
+    -DTTYD_STV_GLES2=ON
+cmake --build build-stv
+```
+
+Entradas conhecidas do CMake (do patch — estas são verificadas, o
+arquivo de toolchain não é):
+
+| Variável | Significado |
+| --- | --- |
+| `TTYD_BACKEND=headless` | Usa o backend headless (o backend STV se conecta nele) |
+| `TTYD_STV_GLES2=ON` | Liga o backend STV-2000 SDL2 + GLES2 |
+| `TTYD_VERSION=G8ME01` | Versão US do jogo |
+| `STV_SDL_INCLUDE` (opcional) | Pasta de includes do SDL2 do alvo |
+| `STV_KHR_INCLUDE` (opcional) | Pasta de includes Khronos (GLES2) do alvo |
+| `STV_TARGET_LIBS` (opcional) | Pasta de bibliotecas SDL2 / GLESv2 do alvo |
+
+O que o patch faz o build fazer: define `TTYD_STV_GLES2=1` nos alvos
+`ttyd`, `ttyd_dol` e `musyx_pc`, linka `SDL2` + `GLESv2`, define
+`POSITION_INDEPENDENT_CODE OFF` e linka com
+`-no-pie -Wl,--image-base=0x100000000 -Wl,--allow-shlib-undefined`.
+
+### 6. Pegue os arquivos gerados
+
+Um build com sucesso produz:
+
+| Arquivo gerado | Vai para (na caixa) |
+| --- | --- |
+| `ttyd-us` (ELF ARM aarch64, ~44 MB) | `/storage/.local/ports/paper-mario-ttyd/ttyd-us` |
+| `rel/*.so` (29 módulos, ex. `gor.so`) | `/storage/.local/ports/paper-mario-ttyd/rel/` |
+
+Confira com o [`MANIFEST.md`](MANIFEST.md): o build de referência
+de 28 de novembro de 2026 tem 44.221.744 bytes, SHA-256
+`7c6685c4fdc1a506921f6ff514f66af9126d165162e094e58a33180a68a91e51`.
+O seu build quase certamente vai ter um hash diferente (toolchain
+diferente, data diferente) — o que importa é ser um ELF ARM aarch64,
+linkado dinamicamente com `libSDL2` e `libGLESv2`, não x86_64 e não
+um build para Box64.
+
+### 7. Instale na caixa
+
+Copie os arquivos gerados e os dados extraídos para a caixa e siga o
+guia de instalação no [README](../README.pt-BR.md) (`sh install.sh`),
+que instala o `launch.sh`, a configuração do controle e a entrada do
+EmulationStation. O instalador confere se `ttyd-us`, `rel/gor.so` e
+`data/files` + `data/sys` já existem na caixa, e aborta se faltar
+algum.
+
+## Variáveis de ambiente em tempo de execução
+
+Defina antes de rodar o `launch.sh` (o README documenta os padrões):
+
+| Variável | Efeito |
+| --- | --- |
+| `TTYD_STV_30FPS` | Trava em 30 FPS (padrão `1` no `launch.sh`) |
+| `TTYD_STV_WALL_AUDIO` | Áudio "wall" STV ligado; `0` desliga |
+| `TTYD_STV_DEBUG` | Saída extra de debug do STV |
+| `TTYD_STV_NO_MAT_SORT` | Desliga a ordenação de materiais do STV |
+
+## Peça que falta: o toolchain
+
+Para fechar o passo 5, ainda falta alguém registrar:
+
+1. a **versão do Clang** e o **arquivo de toolchain ARM64**
+   (compilador, sysroot, triple do alvo) usados no build de 28 de
+   novembro;
+2. de onde vieram os headers e as bibliotecas SDL2 / GLESv2 do alvo
+   (o sysroot do EmuELEC? outro sysroot? quais versões?);
+3. a linha de comando exata do `cmake`, e o `CMakeCache.txt`
+   resultante (ou ao menos os valores de `CMAKE_C_COMPILER`,
+   `CMAKE_CXX_COMPILER` e `CMAKE_SYSROOT` dele).
+
+Enquanto isso não for registrado, um iniciante consegue chegar até o
+passo 4 (árvore de fontes com o patch, pronta para compilar) e não
+passa disso sozinho. Se você reproduzir o build, por favor contribua
+com o arquivo de toolchain e o comando que funcionou de volta para
+este repo.
+
+## Se der errado
+
+- **`git apply` falha** — você não está no upstream `689aaff`. Rode
+  `git log --oneline -1` dentro do `paper-cut`; tem que mostrar
+  `689aaff`. Não tente forçar o patch no `main` atual do upstream.
+- **`launch.sh` aborta na caixa** — ele confere `ttyd-us`,
+  `gamecontrollerdb.txt` e `rel/gor.so`, e `data/files` + `data/sys`.
+  A mensagem diz qual está faltando; coloque o arquivo no lugar e
+  tente de novo.
+- **Tela preta / sem áudio** — confira `TTYD_STV_30FPS`,
+  `TTYD_STV_WALL_AUDIO` e o dispositivo ALSA (`plughw:0,0` na caixa
+  de origem), e leia `/tmp/stv-paper-mario-ttyd-ports.log`.
+- **Bug de diálogo** — a correção do `gor.so` de 27 de novembro de
+  2026 está no patch (`rels/gor/src/gor_01.c`). Para rastrear
+  diálogos, crie o marcador vazio `.capture-dialog` na pasta do port
+  e rode uma vez; o `launch.sh` grava
+  `dialog-<AAAAMMDD_HHMMSS>.log` com
+  `TTYD_TRACE_DIALOG=1 TTYD_TRACE=2 TTYD_TRACE_EVERY=180
+  TTYD_STV_DEBUG=1` e remove o marcador (veja o README).
+- **Build falha nos RELs** — os RELs precisam dos pragmas de seção
+  que só o Clang entende; compile com Clang, não com GCC (requisito
+  do upstream).
+
+## Licença e aviso legal
+
+O patch STV e os fontes em `port/src/headless/stv/` neste repo são
+trabalho de adaptação do próprio autor, compartilhados sob a licença
+MIT como o resto do repo — ver [LICENSE](../LICENSE).
+
+*Paper Mario: The Thousand-Year Door* é propriedade da Nintendo. Este
+repo não é afiliado à Nintendo, ao LLCOOLT / Paper Cut, nem ao projeto
+de decompilação de TTYD, não distribui o jogo nem nenhum arquivo dele,
+e só funciona com uma cópia legalmente obtida por você. Use por sua
+conta e risco.

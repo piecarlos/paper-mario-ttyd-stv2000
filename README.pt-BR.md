@@ -22,16 +22,30 @@ para a TV box **STV-2000**: Amlogic S905W, EmuELEC 4.3, Mali-450, 1 GB de RAM.
   `ports/emuelec_port_env.sh` (GL4ES / Mali-450, runtimes .NET, ciclo de vida
   ALSA / EmulationStation);
 - o passo a passo para instalar essa adaptação numa caixa igual;
+- o código-fonte do build STV — [`patches/stv.patch`](patches/stv.patch)
+  (69 arquivos alterados em relação ao Paper Cut original, commit
+  `689aaff`) e o backend novo SDL2/GLES2 em
+  [`port/src/headless/stv/`](port/src/headless/stv/) — para você
+  compilar o binário `ttyd-us`; veja
+  [docs/BUILDING-STV.pt-BR.md](docs/BUILDING-STV.pt-BR.md) (também em
+  inglês: [docs/BUILDING-STV.md](docs/BUILDING-STV.md)).
+  ⚠️ O guia de build é honesto sobre a sua lacuna: o toolchain Clang
+  ARM64 exato usado no build de 28 de novembro de 2026 não foi
+  registrado, então o comando de configuração lá é um ponto de partida
+  NÃO TESTADO, não uma receita pronta;
 - o manifesto com os hashes SHA-256 dos arquivos da caixa, para conferir a
   sua própria cópia.
 
 **Não é, e nunca vai conter:**
 
 - o jogo, a ISO, os dados extraídos do disco (`data/files`, `data/sys`);
-- o binário `ttyd-us` nem os módulos `rel/*.so`;
+- o binário `ttyd-us` nem os módulos `rel/*.so` — compile a partir do
+  código-fonte com [docs/BUILDING-STV.pt-BR.md](docs/BUILDING-STV.pt-BR.md);
 - saves, logs de trace ou backups de binário;
-- código-fonte do port — ele não estava na caixa, só binário, scripts e
-  módulos recompilados. Este repo publica a adaptação, não o port.
+- o código-fonte completo do Paper Cut original — ele não está neste
+  repo, clone você mesmo (veja o guia de build). O que está aqui é a
+  *adaptação* STV desse código (o patch e o backend novo), não o port
+  inteiro.
 
 Sem os seus próprios arquivos do jogo, nada aqui roda sozinho. Isso é
 intencional.
@@ -66,7 +80,13 @@ Não é um build x86_64 e não roda com Box64 — é nativo ARM.
 ├── install.sh                     # instala só a adaptação, na caixa
 ├── cover.webp                     # capa original em papel recortado
 ├── docs/
+│   ├── BUILDING-STV.md            # como compilar o ttyd-us (EN)
+│   ├── BUILDING-STV.pt-BR.md      # como compilar o ttyd-us (pt-BR)
 │   └── MANIFEST.md                # arquivos da caixa que NÃO estão no repo, com SHA-256
+├── patches/
+│   └── stv.patch                  # mudanças STV vs Paper Cut original 689aaff (69 arquivos)
+├── port/
+│   └── src/headless/stv/          # backend novo SDL2/GLES2 (stv_gx.c, stv_sdl2.c, ...)
 └── ports/
     ├── emuelec_port_env.sh        # bootstrap compartilhado (GL4ES, .NET, ALSA/ES)
     └── paper-mario-ttyd/
@@ -102,8 +122,10 @@ Arquivos que você precisa ter na caixa, **fora** deste repo:
    `/storage/roms/ports/paper-mario-ttyd/data/`, com as pastas `files/` e
    `sys/`. Nenhum dado do jogo é distribuído aqui.
 3. O seu próprio `ttyd-us` (ARM aarch64) e os módulos `rel/*.so`,
-   construídos a partir do projeto de decompilação/recompilação de TTYD de
-   sua escolha, colocados em `/storage/.local/ports/paper-mario-ttyd/`.
+   construídos a partir do código-fonte do Paper Cut mais o patch STV
+   deste repo — veja
+   [docs/BUILDING-STV.pt-BR.md](docs/BUILDING-STV.pt-BR.md) — colocados
+   em `/storage/.local/ports/paper-mario-ttyd/`.
    O `launch.sh` confere a presença de `ttyd-us`, `gamecontrollerdb.txt` e
    `rel/gor.so` antes de rodar, e aborta se faltar algum.
 4. Um controle compatível — o mapeamento incluído é do GameSir Nova Lite.
