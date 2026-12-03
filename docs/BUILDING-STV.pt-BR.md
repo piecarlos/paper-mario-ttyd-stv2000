@@ -32,11 +32,16 @@ compilar você precisa de três coisas que não estão aqui:
    `CMAKE_SYSROOT`** — o Zig fornece os headers e o suporte à glibc
    2.29 a partir da própria distribuição. As bibliotecas SDL2/GLESv2
    do alvo ficam em `work/link-libs`. O comando `cmake` completo de
-   configuração, por outro lado, continua sendo uma **reconstrução,
-   NÃO VERIFICADA**: os valores originais de `STV_SDL_INCLUDE` /
-   `STV_KHR_INCLUDE` não foram recuperados, o backup do Drive não
-   tem `CMakeCache.txt`, e o comando nunca foi rodado de ponta a
-   ponta. Veja o passo 5 e
+   configuração agora está **confirmado pelo histórico de sessões
+   do Antigravity**: o comando de configure foi rodado em 27 de
+   novembro de 2026 às 17h09min51s UTC, e o
+   `work/build-stv/CMakeCache.txt` foi lido em 28 de novembro de
+   2026 às 22h14min06s UTC — e os valores recuperados são os mesmos
+   da reconstrução anterior (`STV_SDL_INCLUDE` =
+   `$PROJECT/toolchains/sm64-include`,
+   `STV_KHR_INCLUDE` =
+   `$PROJECT/toolchains/sm64-zig/smoke/khr`). O comando ainda não
+   foi rodado de ponta a ponta de novo. Veja o passo 5 e
    [Toolchain — confirmado pelo arquivo](#toolchain--confirmado-pelo-arquivo)
    abaixo.
 
@@ -145,37 +150,58 @@ arquivos modificados do patch mais a pasta nova
 Você precisa da sua própria imagem de disco US (`G8ME01`). O build
 STV lê os dados extraídos, não a ISO direto:
 
-- `data/files/` e `data/sys/` — 591,8 MB, 3.205 arquivos na caixa.
+- `data/files/` e `data/sys/` — 591,8 MB na caixa.
 
-O passo de extração em si não está documentado neste repo (os dados
-na caixa de origem foram extraídos durante o trabalho de 27 e 28 de
-novembro de 2026 e a ferramenta exata não foi registrada). Coloque as
+Os dados **não** foram extraídos com o `tools/port/extract_disc.py`
+do Paper Cut. Foram extraídos com um script Python próprio,
+`stream_iso_data.py`, rodado em 27 de novembro de 2026 sobre a ISO
+`Paper Mario - The Thousand-Year Door (USA).iso`: ele lê os primeiros
+`0x440` bytes da ISO para gerar `sys/boot.bin`, lê os offsets da FST
+(`0x424` / `0x428`) para extrair as entradas em `files/...` e envia
+tudo em stream `tar` via SSH direto para a caixa:
+
+```sh
+tar xmof - -C '/storage/roms/ports/paper-mario-ttyd/data'
+```
+
+A execução enviou **3.557 entradas, código de saída 0** — que bate
+com a contagem de 3.557 arquivos do README do port (o
+`extract_disc.py` do Paper Cut só enumeraria 3.204 arquivos em
+`files/` e 5 em `sys/`).
+**O script em si ainda não está neste repo** — ele estava na área
+de rascunho (scratch) da sessão do Antigravity. Se você tiver o
+arquivo, por favor envie para ele ser adicionado aqui. Coloque as
 pastas `files/` e `sys/` extraídas onde o build espera os dados do
 jogo (veja o `docs/BUILDING.md` do upstream para saber como o Paper
 Cut localiza os dados do disco), e guarde uma cópia para a caixa: a
 instalação final precisa delas em
 `/storage/roms/ports/paper-mario-ttyd/data/` na caixa.
 
-### 5. Configure e compile — ⚠️ configure é uma RECONSTRUÇÃO, NÃO VERIFICADA
+### 5. Configure e compile — ✅ valores de configure CONFIRMADOS pelo histórico de sessões
 
-> **RECONSTRUÇÃO — NÃO VERIFICADA.** O comando de configure abaixo
-> foi reconstruído depois do fato. O que é **confirmado** (de um
-> trecho preservado do `CMakeCache.txt`): gerador Ninja, `Release`,
-> `TTYD_VERSION=G8ME01`, `TTYD_BACKEND=headless`,
-> `TTYD_STV_GLES2=ON`. O **comando de build é confirmado** (foi o
-> comando registrado, rodado a partir da raiz do projeto):
+> **CONFIRMADO — pelo histórico de sessões do Antigravity.** O
+> comando de configure abaixo foi recuperado dos transcripts das
+> sessões, não reconstruído: o comando de configure foi rodado em
+> 27 de novembro de 2026 às 17h09min51s UTC, e o
+> `work/build-stv/CMakeCache.txt` foi lido em 28 de novembro de
+> 2026 às 22h14min06s UTC. O que é **confirmado**: gerador Ninja,
+> `Release`, `TTYD_VERSION=G8ME01`, `TTYD_BACKEND=headless`,
+> `TTYD_STV_GLES2=ON`, e os caminhos
+> `STV_SDL_INCLUDE=$PROJECT/toolchains/sm64-include` e
+> `STV_KHR_INCLUDE=$PROJECT/toolchains/sm64-zig/smoke/khr` — os
+> mesmos caminhos da reconstrução anterior, agora confirmados.
+> O **comando de build é confirmado** (foi o comando registrado,
+> rodado a partir da raiz do projeto):
 >
 > ```powershell
 > cmake --build inbox/paper-mario-ttyd/work/build-stv --target ttyd -j 8
 > ```
 >
-> O comando de configure em si **nunca foi rodado de ponta a ponta**,
-> e os valores originais de `STV_SDL_INCLUDE` e `STV_KHR_INCLUDE`
-> **não foram recuperados** — os dois caminhos abaixo existem e
-> correspondem aos includes que o código usa, mas são o melhor palpite
-> da reconstrução, não os valores registrados. O backup do Drive não
-> contém `CMakeCache.txt`. Trate o comando de configure como um ponto
-> de partida a verificar, não como uma receita testada.
+> O comando de configure em si **nunca foi rodado de ponta a ponta**
+> de novo, então trate como confirmado pelo histórico, não como uma
+> receita verificada por um rebuild novo. Se você reproduzir o
+> build, por favor contribua com o `CMakeCache.txt` resultante de
+> volta para este repo.
 
 > Os caminhos abaixo usam placeholders: `$PROJECT` é a raiz do seu
 > projeto (a pasta que contém `inbox/`), `$WORK` é
@@ -303,29 +329,32 @@ higienizada neste repo em
   `toolchains/sm64-zig/zig-x86_64-windows-0.14.1/lib`.
 - **Bibliotecas do alvo:** as bibliotecas SDL2 e GLESv2 do port ficam
   em `work/link-libs` (`-DSTV_TARGET_LIBS`).
-- **Valores de configure confirmados** (de um trecho preservado do
-  `CMakeCache.txt`): gerador Ninja, `Release`,
-  `TTYD_VERSION=G8ME01`, `TTYD_BACKEND=headless`,
-  `TTYD_STV_GLES2=ON`.
+- **Valores de configure confirmados** (dos transcripts das sessões
+  do Antigravity: o comando de configure rodado em 27 de novembro
+  de 2026 às 17h09min51s UTC, e o `work/build-stv/CMakeCache.txt`
+  lido em 28 de novembro de 2026 às 22h14min06s UTC): gerador Ninja,
+  `Release`, `TTYD_VERSION=G8ME01`, `TTYD_BACKEND=headless`,
+  `TTYD_STV_GLES2=ON`, `STV_SDL_INCLUDE` =
+  `$PROJECT/toolchains/sm64-include` e `STV_KHR_INCLUDE` =
+  `$PROJECT/toolchains/sm64-zig/smoke/khr`.
 - **Comando de build confirmado:** `cmake --build
   inbox/paper-mario-ttyd/work/build-stv --target ttyd -j 8`, rodado
   a partir da raiz do projeto.
 
-A única peça ainda não verificada do comando de configure são os
-valores originais exatos de **`STV_SDL_INCLUDE` e `STV_KHR_INCLUDE`**
-— os caminhos do passo 5 são uma reconstrução, não os valores
-registrados. Ainda falta, para uma receita totalmente testada:
+Ainda falta, para uma receita totalmente testada:
 
 1. uma **execução do configure + build de ponta a ponta** com o
-   comando reconstruído, e o `CMakeCache.txt` resultante;
-2. o método exato usado para extrair `data/files` + `data/sys` da
-   ISO (veja o passo 4).
+   comando confirmado, e o `CMakeCache.txt` resultante;
+2. o **próprio arquivo `stream_iso_data.py`** (veja o passo 4) — o
+   método agora está documentado, mas o arquivo do script ainda não
+   está neste repo.
 
 Enquanto (1) não for feito, um iniciante tem uma árvore de fontes
 com o patch, um arquivo de toolchain confirmado e um comando de
-configure reconstruído, mas ainda não um build verificado funcionando.
-Se você reproduzir o build, por favor contribua com o comando que
-funcionou de volta para este repo.
+configure confirmado pelo histórico de sessões, mas ainda não um
+build verificado por um rebuild novo. Se você reproduzir o build,
+por favor contribua com o comando que funcionou e o `CMakeCache.txt`
+de volta para este repo.
 
 ## Se der errado
 

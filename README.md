@@ -29,13 +29,14 @@ the **STV-2000** TV box: Amlogic S905W, EmuELEC 4.3, Mali-450, 1 GB of RAM.
   the `ttyd-us` binary yourself; see
   [docs/BUILDING-STV.md](docs/BUILDING-STV.md) (also in Portuguese:
   [docs/BUILDING-STV.pt-BR.md](docs/BUILDING-STV.pt-BR.md)).
-  ⚠️ The build guide is honest about its gap: the toolchain is now
-  confirmed from the toolchain file itself (Zig 0.14.1 / Clang
-  19.1.7 / LLD 19.1.7 — a sanitized copy is in
-  `toolchains/zig-arm64.cmake.example`), but the configure command
-  there is still a reconstruction, NOT verified — only the exact
-  `STV_SDL_INCLUDE` / `STV_KHR_INCLUDE` values are missing — not a
-  tested recipe;
+  ✅ The build guide's toolchain and configure values are now
+  confirmed (Zig 0.14.1 / Clang 19.1.7 / LLD 19.1.7 — a sanitized
+  copy of the toolchain file is in
+  `toolchains/zig-arm64.cmake.example` — and the include paths
+  `STV_SDL_INCLUDE` / `STV_KHR_INCLUDE`, recovered from Antigravity
+  session history). The remaining gaps are only the
+  `stream_iso_data.py` extraction script itself (the method is
+  documented) and an end-to-end rebuild;
 - a manifest with the SHA-256 hashes of the box files, so you can verify
   your own copy.
 
