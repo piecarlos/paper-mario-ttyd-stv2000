@@ -168,10 +168,24 @@ A execução enviou **3.557 entradas, código de saída 0** — que bate
 com a contagem de 3.557 arquivos do README do port (o
 `extract_disc.py` do Paper Cut só enumeraria 3.204 arquivos em
 `files/` e 5 em `sys/`).
-**O script em si ainda não está neste repo** — ele estava na área
-de rascunho (scratch) da sessão do Antigravity. Se você tiver o
-arquivo, por favor envie para ele ser adicionado aqui. Coloque as
-pastas `files/` e `sys/` extraídas onde o build espera os dados do
+O script está neste repo, higienizado, em
+[`tools/stream_iso_data.py`](../tools/stream_iso_data.py): a lógica
+de extração não mudou, mas o endereço da caixa e a senha não estão
+mais fixos no código — passe com `--host` / `--password` ou com as
+variáveis de ambiente `STV_SSH_HOST` / `STV_SSH_PASSWORD` (nenhuma
+senha é assumida por padrão; se nenhuma for dada, ela é pedida
+interativamente). Ele precisa do módulo `console/ssh_client` da
+pasta console do STV-2000-Port-Engine, que não está neste repo
+(veja o comentário no cabeçalho do script). Uso, com a sua própria
+ISO:
+
+```sh
+export STV_SSH_HOST=<ip-ou-host-da-caixa>
+export STV_SSH_PASSWORD=<senha-ssh-da-caixa>
+python3 tools/stream_iso_data.py "<ISO>" /storage/roms/ports/paper-mario-ttyd/data
+```
+
+Coloque as pastas `files/` e `sys/` extraídas onde o build espera os dados do
 jogo (veja o `docs/BUILDING.md` do upstream para saber como o Paper
 Cut localiza os dados do disco), e guarde uma cópia para a caixa: a
 instalação final precisa delas em
@@ -344,17 +358,16 @@ higienizada neste repo em
 Ainda falta, para uma receita totalmente testada:
 
 1. uma **execução do configure + build de ponta a ponta** com o
-   comando confirmado, e o `CMakeCache.txt` resultante;
-2. o **próprio arquivo `stream_iso_data.py`** (veja o passo 4) — o
-   método agora está documentado, mas o arquivo do script ainda não
-   está neste repo.
+   comando confirmado, e o `CMakeCache.txt` resultante.
 
-Enquanto (1) não for feito, um iniciante tem uma árvore de fontes
-com o patch, um arquivo de toolchain confirmado e um comando de
-configure confirmado pelo histórico de sessões, mas ainda não um
-build verificado por um rebuild novo. Se você reproduzir o build,
-por favor contribua com o comando que funcionou e o `CMakeCache.txt`
-de volta para este repo.
+Essa agora é a única lacuna: o script de extração já está no repo
+(higienizado, veja o passo 4). Enquanto (1) não for feito, um
+iniciante tem uma árvore de fontes com o patch, um arquivo de
+toolchain confirmado e um comando de configure confirmado pelo
+histórico de sessões, mas ainda não um build verificado por um
+rebuild novo. Se você reproduzir o build, por favor contribua com
+o comando que funcionou e o `CMakeCache.txt` de volta para este
+repo.
 
 ## Se der errado
 

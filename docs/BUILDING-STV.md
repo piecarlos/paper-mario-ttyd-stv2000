@@ -160,9 +160,23 @@ tar xmof - -C '/storage/roms/ports/paper-mario-ttyd/data'
 The run streamed **3,557 entries, exit code 0** — which matches the
 3,557-file count in the port's README (Paper Cut's `extract_disc.py`
 would only enumerate 3,204 files in `files/` plus 5 in `sys/`).
-**The script itself is not in this repo yet** — it lived in the
-Antigravity session scratch area. If you have it, please send it in
-so it can be added here. Place the extracted `files/` and `sys/`
+The script is in this repo, sanitized, at
+[`tools/stream_iso_data.py`](../tools/stream_iso_data.py): the
+extraction logic is unchanged, but the box address and password are
+no longer hardcoded — pass them with `--host` / `--password` or the
+`STV_SSH_HOST` / `STV_SSH_PASSWORD` environment variables (no
+password is ever defaulted; if none is given it is asked
+interactively). It needs the `console/ssh_client` module from the
+STV-2000-Port-Engine console folder, which is not in this repo
+(see the header comment in the script). Usage, with your own ISO:
+
+```sh
+export STV_SSH_HOST=<box-ip-or-hostname>
+export STV_SSH_PASSWORD=<box-ssh-password>
+python3 tools/stream_iso_data.py "<ISO>" /storage/roms/ports/paper-mario-ttyd/data
+```
+
+Place the extracted `files/` and `sys/`
 folders where the build expects the game data (see the upstream
 `docs/BUILDING.md` for how Paper Cut locates disc data), and keep a
 copy for the box: the finished install needs them at
@@ -331,16 +345,14 @@ repo at [`toolchains/zig-arm64.cmake.example`](../toolchains/zig-arm64.cmake.exa
 Still missing for a fully tested recipe:
 
 1. a **re-run of the configure + build end-to-end** with the
-   confirmed command, and the resulting `CMakeCache.txt`;
-2. the **`stream_iso_data.py` script itself** (see step 4) — the
-   method is now documented, but the script file is not in this repo
-   yet.
+   confirmed command, and the resulting `CMakeCache.txt`.
 
-Until (1) is done, a beginner has a patched source tree, a confirmed
-toolchain file and a configure command confirmed from session
-history, but not yet a build verified by a fresh rebuild. If you
-reproduce the build, please contribute the working command and the
-`CMakeCache.txt` back to this repo.
+That is now the only gap: the extraction script is in the repo
+(sanitized, see step 4). Until the rebuild is done, a beginner has
+a patched source tree, a confirmed toolchain file and a configure
+command confirmed from session history, but not yet a build verified
+by a fresh rebuild. If you reproduce the build, please contribute
+the working command and the `CMakeCache.txt` back to this repo.
 
 ## Troubleshooting
 

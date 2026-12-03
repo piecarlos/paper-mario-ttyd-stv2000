@@ -34,9 +34,9 @@ the **STV-2000** TV box: Amlogic S905W, EmuELEC 4.3, Mali-450, 1 GB of RAM.
   copy of the toolchain file is in
   `toolchains/zig-arm64.cmake.example` — and the include paths
   `STV_SDL_INCLUDE` / `STV_KHR_INCLUDE`, recovered from Antigravity
-  session history). The remaining gaps are only the
-  `stream_iso_data.py` extraction script itself (the method is
-  documented) and an end-to-end rebuild;
+  session history), and the ISO extraction script is in the repo
+  (sanitized, `tools/stream_iso_data.py`). The only remaining gap
+  is an end-to-end rebuild to verify the recipe;
 - a manifest with the SHA-256 hashes of the box files, so you can verify
   your own copy.
 
@@ -92,6 +92,8 @@ not an x86_64 build and does not run under Box64 — it is native ARM.
 │   └── stv.patch                  # STV changes vs upstream Paper Cut 689aaff (69 files)
 ├── toolchains/
 │   └── zig-arm64.cmake.example    # sanitized ARM64 cross toolchain (Zig 0.14.1 / Clang 19.1.7)
+├── tools/
+│   └── stream_iso_data.py         # sanitized ISO extraction script (streams FST + boot.bin over SSH)
 ├── port/
 │   └── src/headless/stv/          # new SDL2/GLES2 backend (stv_gx.c, stv_sdl2.c, ...)
 └── ports/
